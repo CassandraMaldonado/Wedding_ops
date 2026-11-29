@@ -123,6 +123,8 @@ def sample_wedding() -> WeddingData:
             "contact",
         ],
     )
+    vendors["photo_url"] = ""
+    vendors["notes"] = ""
     guests = pd.DataFrame(
         [
             [
@@ -284,7 +286,7 @@ def load_wedding(profile_name: str, directory: Path | None = None) -> WeddingDat
     return WeddingData(
         budget=float(payload["budget"]),
         wedding_date=date.fromisoformat(payload["wedding_date"]),
-        vendors=pd.DataFrame(payload["vendors"], columns=["vendor", "category", "quote", "paid", "committed", "contract", "next_payment", "rating", "fit", "contact"]),
+        vendors=pd.DataFrame(payload["vendors"], columns=["vendor", "category", "quote", "paid", "committed", "contract", "next_payment", "rating", "fit", "contact", "photo_url", "notes"]).fillna({"photo_url": "", "notes": ""}),
         guests=pd.DataFrame(payload["guests"]),
         categories=pd.DataFrame(payload["categories"]),
         couple_name=payload.get("couple_name", payload["profile_name"]),
