@@ -402,9 +402,46 @@ elif page == "Budget & payments":
     )
 
 elif page == "Vendors":
-    st.markdown('<p class="eyebrow">VENDORS</p>', unsafe_allow_html=True)
-    st.title("Compare the details before making a decision.")
-    st.caption("Add or edit vendors below. Scroll across for contact and comparison details; payment amounts can also be edited on Budget & payments.")
+    st.markdown("""<style>
+    .vendor-title {background:#171717;color:#fff;padding:12px 18px;text-align:center;letter-spacing:.16em;font:600 16px Manrope,sans-serif;border-bottom:4px solid #b38b32;}
+    .vendor-band {background:#d7c395;color:#191919;padding:7px;text-align:center;letter-spacing:.12em;font:700 11px Manrope,sans-serif;}
+    </style>""", unsafe_allow_html=True)
+    st.markdown('<div class="vendor-title">VENDOR COMPARISON</div>', unsafe_allow_html=True)
+    st.caption("Choose a category to compare the same details side by side. Edit vendors below and save to refresh the comparison.")
+    if data.vendors.empty:
+        st.info("Add and save a vendor below to start comparing.")
+    else:
+        category_options = sorted(data.vendors.category.dropna().astype(str).unique())
+        selected_category = st.selectbox("Vendor category", category_options, key=f"comparison_category_{st.session_state.active_profile}")
+        comparison = data.vendors[data.vendors.category.astype(str) == selected_category].copy().reset_index(drop=True)
+        if len(comparison) == 1:
+            st.info("Add another vendor in this category to compare options side by side.")
+        st.markdown('<div class="vendor-band">SIDE-BY-SIDE COMPARISON</div>', unsafe_allow_html=True)
+        selected = st.multiselect("Vendors to compare", list(range(len(comparison))), default=list(range(min(4, len(comparison)))),
+                                  format_func=lambda i: str(comparison.iloc[i]["vendor"]), key=f"compare_selection_{st.session_state.active_profile}_{selected_category}")
+        if selected:
+            chosen = comparison.iloc[selected].copy()
+            cols = st.columns(len(chosen))
+            for col, (_, vendor) in zip(cols, chosen.iterrows()):
+                with col:
+                    st.markdown("**" + str(vendor["vendor"]).replace("<", "&lt;") + "**")
+                    photo = str(vendor.get("photo_url", "") or "").strip()
+                    if photo.startswith("https://"):
+                        st.image(photo, use_column_width=True)
+                    else:
+                        st.caption("Add a photo URL in Edit vendors")
+            matrix = {"DETAIL": ["Contact", "Quote", "Committed", "Paid", "Remaining balance", "Contract", "Next payment", "Rating", "Fit", "Notes"]}
+            for n, (_, vendor) in enumerate(chosen.iterrows(), 1):
+                key = f"{vendor['vendor']} ({n})"
+                matrix[key] = [str(vendor.contact or "—"), f"${vendor.quote:,.2f}", f"${vendor.committed:,.2f}",
+                               f"${vendor.paid:,.2f}", f"${vendor.committed - vendor.paid:,.2f}", str(vendor.contract),
+                               str(vendor.next_payment or "—"), f"{vendor.rating:g} / 5", f"{vendor.fit:g} / 5", str(vendor.get("notes", "") or "—")]
+            st.dataframe(pd.DataFrame(matrix), hide_index=True, use_container_width=True, height=390)
+            st.caption("Remaining balance = committed minus paid. Quotes are estimates; scroll sideways to see more vendors.")
+        else:
+            st.info("Select one or more vendors to compare.")
+    st.markdown('<div class="vendor-band">EDIT VENDORS</div>', unsafe_allow_html=True)
+    st.caption("Add, edit, or remove vendors. Use a category such as Venue to compare similar options.")
     vendors = st.data_editor(
         data.vendors, hide_index=True, use_container_width=True, num_rows="dynamic",
         column_config={
@@ -418,6 +455,8 @@ elif page == "Vendors":
             "rating": st.column_config.NumberColumn("Rating / 5", min_value=0.0, max_value=5.0, required=True),
             "fit": st.column_config.NumberColumn("Fit / 5", min_value=0, max_value=5, required=True),
             "contact": st.column_config.TextColumn("Contact"),
+            "photo_url": st.column_config.TextColumn("Photo URL", help="Optional HTTPS link to a vendor photo."),
+            "notes": st.column_config.TextColumn("Notes"),
         }, key=f"vendors_{st.session_state.active_profile}",
     )
     if st.button("Save vendor changes", type="primary"):
@@ -430,60 +469,10 @@ elif page == "Vendors":
             vendors = vendors.copy()
             vendors["next_payment"] = dates
             vendors["contact"] = vendors.contact.fillna("")
+            vendors["photo_url"] = vendors.photo_url.fillna("")
+            vendors["notes"] = vendors.notes.fillna("")
             save_current_wedding(replace(data, vendors=vendors, paid=None))
             st.rerun()
-    st.subheader("Vendor comparison")
-    st.caption("Compare vendors in the same category. Save edits above to refresh the comparison.")
-    if data.vendors.empty:
-        st.info("Add and save a vendor above to start comparing.")
-    else:
-        category_options = sorted(data.vendors.category.dropna().astype(str).unique())
-        selected_category = st.selectbox("Compare category", category_options, key=f"comparison_category_{st.session_state.active_profile}")
-        comparison = data.vendors[data.vendors.category.astype(str) == selected_category].copy()
-        comparison = comparison.sort_values("quote", kind="stable")
-        if len(comparison) == 1:
-            st.info("Add another vendor in this category to compare options side by side.")
-        chart = px.bar(
-            comparison, x="quote", y="vendor", orientation="h",
-            labels={"quote": "Quote ($)", "vendor": ""},
-            color_discrete_sequence=["#b38b32"],
-            hover_data={"category": False, "quote": ":$,.2f"},
-        )
-        chart.update_layout(
-            height=max(210, 80 + len(comparison) * 52),
-            margin={"l": 0, "r": 15, "t": 10, "b": 0},
-            paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-            xaxis_tickprefix="$", yaxis_autorange="reversed", showlegend=False,
-        )
-        st.plotly_chart(chart, use_container_width=True, config={"displayModeBar": False})
-        st.caption("Quotes are estimates. Committed amounts and payments are shown separately below.")
-        for start in range(0, len(comparison), 3):
-            row = comparison.iloc[start:start + 3]
-            columns = st.columns(3)
-            for column, (_, vendor) in zip(columns, row.iterrows()):
-                with column:
-                    with st.container(border=True):
-                        st.markdown("#### " + str(vendor["vendor"]))
-                        st.caption(str(vendor["contract"]))
-                        st.metric("Quote", f"${vendor['quote']:,.2f}")
-                        st.write(f"**Rating:** {vendor['rating']:g} / 5  ·  **Fit:** {vendor['fit']:g} / 5")
-                        st.write(f"**Committed:** ${vendor['committed']:,.2f}")
-                        st.write(f"**Paid:** ${vendor['paid']:,.2f}")
-                        balance = vendor['committed'] - vendor['paid']
-                        st.write(f"**Remaining balance:** ${balance:,.2f}")
-                        if vendor['committed'] > 0:
-                            progress = min(max(float(vendor['paid'] / vendor['committed']), 0.0), 1.0)
-                            st.progress(progress, text=f"{vendor['paid'] / vendor['committed']:.0%} of commitment paid")
-                        else:
-                            st.caption("No committed amount yet")
-                        payment_date = str(vendor.get("next_payment") or "").strip()
-                        st.caption(f"Next payment: {payment_date or 'Not set'}")
-        with st.expander("View comparison table"):
-            st.dataframe(
-                comparison[["vendor", "category", "quote", "paid", "committed", "contract", "next_payment", "rating", "fit", "contact"]],
-                hide_index=True, use_container_width=True,
-                column_config={name: st.column_config.NumberColumn(format="$%.2f") for name in ["quote", "paid", "committed"]},
-            )
 
 elif page == "Guests & seating":
     st.markdown('<p class="eyebrow">GUESTS & SEATING</p>', unsafe_allow_html=True)
