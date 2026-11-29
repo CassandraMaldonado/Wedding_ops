@@ -245,64 +245,98 @@ if page == "Overview":
         )
 
 elif page == "Budget & payments":
-    st.markdown('<p class="eyebrow">BUDGET & PAYMENTS</p>', unsafe_allow_html=True)
-    st.title("Wedding budget")
-    st.caption("A clear view of your expense budget, actual costs, and what remains.")
-    info1, info2, info3 = st.columns(3)
-    info1.metric("Venue", data.venue)
-    info2.metric("Wedding date", data.wedding_date.strftime("%b %d, %Y"))
-    days_left = (data.wedding_date - date.today()).days
-    info3.metric("Days until the wedding", max(days_left, 0) if days_left >= 0 else "Date passed")
-    total_budget = st.number_input("Total wedding budget", min_value=0.0, value=float(data.budget), step=100.0, key=f"total_budget_{st.session_state.active_profile}")
-    if st.button("Save total budget"):
-        save_current_wedding(replace(data, budget=float(total_budget)))
-        st.rerun()
+    st.markdown("""<style>
+    .budget-title {background:#171717;color:#fff; padding:12px 18px; text-align:center; letter-spacing:.16em; font:600 16px Manrope,sans-serif; border-bottom:4px solid #b38b32;}
+    .budget-band {background:#d7c395; color:#191919; padding:7px; text-align:center; letter-spacing:.12em; font:700 11px Manrope,sans-serif; margin-bottom:8px;}
+    .budget-summary {background:#f7f3e9; border:1px solid #d7c395; padding:8px 5px; text-align:center; margin-bottom:5px; min-height:58px;}
+    .budget-summary small {display:block; font:700 9px Manrope,sans-serif; letter-spacing:.08em; color:#756127;}
+    .budget-summary strong {display:block; font:600 16px Manrope,sans-serif; color:#191919; margin-top:3px;}
+    </style>""", unsafe_allow_html=True)
+    st.markdown('<div class="budget-title">WEDDING BUDGET</div>', unsafe_allow_html=True)
+    with st.expander("Set total budget"):
+        total_budget = st.number_input("Total wedding budget", min_value=0.0, value=float(data.budget), step=100.0, key=f"total_budget_{st.session_state.active_profile}")
+        if st.button("Save total budget"):
+            save_current_wedding(replace(data, budget=float(total_budget)))
+            st.rerun()
     expenses = data.expenses.copy()
     total_actual = float(expenses.actual.sum())
     total_paid = float(expenses.paid.sum())
     expense_budget = float(expenses.budget.sum())
     outstanding = total_actual - total_paid
-    m1, m2, m3, m4, m5 = st.columns(5)
-    m1.metric("Total spent", f"${total_paid:,.2f}")
-    m2.metric("Outstanding", f"${outstanding:,.2f}")
-    m3.metric("Left to spend", f"${data.budget - total_paid:,.2f}")
-    m4.metric("Left to budget", f"${data.budget - expense_budget:,.2f}")
-    m5.metric("Expense budget", f"${expense_budget:,.2f}")
-    st.caption("Totals use the expense list below: spent is paid, outstanding is actual cost minus paid, and left to budget is the wedding budget minus the expense budgets. Vendor payments remain separate.")
-    chart_col, categories_col, pie_col = st.columns([0.8, 1.3, 1.15], gap="medium")
+    summary_col, chart_col, categories_col, pie_col = st.columns([0.8, 1.05, 1.7, 1.4], gap="small")
+    with summary_col:
+        for label, amount in [("WEDDING BUDGET", data.budget), ("TOTAL SPENT", total_paid),
+                              ("TOTAL OUTSTANDING", outstanding), ("LEFT TO SPEND", data.budget - total_paid),
+                              ("LEFT TO BUDGET", data.budget - expense_budget), ("EXPENSE BUDGET", expense_budget)]:
+            st.markdown(f'<div class="budget-summary"><small>{label}</small><strong>${amount:,.2f}</strong></div>', unsafe_allow_html=True)
     with chart_col:
-        st.subheader("Budget vs. actual")
+        st.markdown('<div class="budget-band">BUDGET VS ACTUAL</div>', unsafe_allow_html=True)
         comparison = pd.DataFrame({"Amount": ["Budget", "Actual"], "Total": [data.budget, total_actual]})
         fig = px.bar(comparison, x="Amount", y="Total", color="Amount",
-                     color_discrete_map={"Budget": "#b38b32", "Actual": "#272727"}, text_auto="$.2s")
-        fig.update_layout(height=310, margin=dict(l=0, r=0, t=10, b=0), showlegend=False,
-                          paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", yaxis_tickprefix="$")
+                     color_discrete_map={"Budget": "#b38b32", "Actual": "#292929"})
+        fig.update_layout(height=330, margin=dict(l=0, r=0, t=10, b=0), showlegend=False,
+                          paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", yaxis_tickprefix="$", xaxis_title="", yaxis_title="")
         st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
     with categories_col:
-        st.subheader("Expense categories")
-        st.caption("Set category budgets below. Actual amounts come from saved expenses.")
+        st.markdown('<div class="budget-band">EXPENSE CATEGORIES</div>', unsafe_allow_html=True)
         category_actual = expenses.groupby("category", as_index=False)["actual"].sum()
         category_budget = data.categories.groupby("category", as_index=False)["planned"].sum()
         overview = category_budget.merge(category_actual, on="category", how="outer").fillna({"planned": 0, "actual": 0})
         overview["difference"] = overview.planned - overview.actual
-        st.dataframe(overview, hide_index=True, use_container_width=True,
-            column_config={"category": "Category", "planned": st.column_config.NumberColumn("Budget", format="$%.2f"),
-                           "actual": st.column_config.NumberColumn("Actual", format="$%.2f"),
-                           "difference": st.column_config.NumberColumn("Difference", format="$%.2f")})
-        st.caption("Difference = category budget minus actual. Negative means over budget.")
+        st.dataframe(overview, hide_index=True, use_container_width=True, height=330,
+            column_config={"category": "Category", "planned": st.column_config.NumberColumn("Budget", format="$%.0f"),
+                           "actual": st.column_config.NumberColumn("Actual", format="$%.0f"),
+                           "difference": st.column_config.NumberColumn("Difference", format="$%.0f")})
     with pie_col:
-        st.subheader("Expense breakdown")
+        st.markdown('<div class="budget-band">EXPENSE BREAKDOWN</div>', unsafe_allow_html=True)
         if expenses.empty or total_actual <= 0:
-            st.info("Add expenses with actual costs to see your breakdown.")
+            st.info("Add actual costs below to see your expense breakdown.")
         else:
             breakdown = expenses.groupby("category", as_index=False)["actual"].sum()
             breakdown = breakdown[breakdown.actual > 0]
-            fig = px.pie(breakdown, names="category", values="actual", hole=0.52,
+            fig = px.pie(breakdown, names="category", values="actual", hole=0.5,
                          color_discrete_sequence=["#b38b32", "#1c1c1c", "#ddc784", "#7d642d", "#8a8a8a", "#e8dfc4", "#4b4537"])
             fig.update_traces(textinfo="percent+label", hovertemplate="%{label}: $%{value:,.2f}<extra></extra>")
-            fig.update_layout(height=310, margin=dict(l=0, r=0, t=10, b=10), showlegend=False,
+            fig.update_layout(height=330, margin=dict(l=0, r=0, t=10, b=10), showlegend=False,
                               paper_bgcolor="rgba(0,0,0,0)")
             st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
+    st.caption("Totals use the expense list below. Spent is paid; outstanding is actual minus paid; left to budget is the wedding budget minus expense budgets. Vendor payments are tracked separately.")
+    expense_col, contact_col = st.columns([1.5, 1], gap="small")
+    with expense_col:
+        st.markdown('<div class="budget-band">WEDDING EXPENSES</div>', unsafe_allow_html=True)
+        st.caption("Enter expenses; calculated amounts update after saving.")
+        display_expenses = expenses.assign(difference=expenses.budget - expenses.actual,
+                                           remaining=expenses.actual - expenses.paid)
+        display_expenses = display_expenses[["description", "category", "budget", "actual", "difference", "paid", "remaining", "due_by", "notes"]]
+        edited = st.data_editor(display_expenses, hide_index=True, use_container_width=True, num_rows="dynamic",
+            column_config={
+                "description": st.column_config.TextColumn("Expense", required=True),
+                "category": st.column_config.TextColumn("Category", required=True),
+                "budget": st.column_config.NumberColumn("Budget ($)", min_value=0.0, required=True, format="$%.2f"),
+                "actual": st.column_config.NumberColumn("Actual ($)", min_value=0.0, required=True, format="$%.2f"),
+                "difference": st.column_config.NumberColumn("Difference ($)", disabled=True, format="$%.2f"),
+                "paid": st.column_config.NumberColumn("Paid ($)", min_value=0.0, required=True, format="$%.2f"),
+                "remaining": st.column_config.NumberColumn("Remaining ($)", disabled=True, format="$%.2f"),
+                "due_by": st.column_config.TextColumn("Due by (YYYY-MM-DD)"),
+                "notes": st.column_config.TextColumn("Notes"),
+            }, key=f"expenses_{st.session_state.active_profile}")
+        if st.button("Save expenses", type="primary"):
+            required = ["description", "category", "budget", "actual", "paid"]
+            dates = edited.due_by.fillna("").astype(str).str.strip()
+            invalid_dates = dates.ne("") & pd.to_datetime(dates, format="%Y-%m-%d", errors="coerce").isna()
+            if edited[required].isna().any().any() or any(edited[col].astype(str).str.strip().eq("").any() for col in ["description", "category"]) or invalid_dates.any():
+                st.error("Fill in the description, category and amounts, and use YYYY-MM-DD for any due dates.")
+            else:
+                edited = edited.drop(columns=["difference", "remaining"]).copy()
+                edited["due_by"] = dates
+                edited["notes"] = edited.notes.fillna("")
+                save_current_wedding(replace(data, expenses=edited))
+                st.rerun()
+    with contact_col:
+        st.markdown('<div class="budget-band">CONTACT DETAILS</div>', unsafe_allow_html=True)
+        st.caption("Contacts are taken from your saved vendor list. Edit them on the Vendors page.")
+        st.dataframe(data.vendors[["vendor", "category", "contact"]], hide_index=True, use_container_width=True,
+                     column_config={"vendor": "Vendor", "category": "Category", "contact": "Contact"})
     with st.expander("Set category budgets"):
         st.caption("Set a planned amount for each category. Committed amounts continue to power the main overview.")
         categories = st.data_editor(data.categories[["category", "planned", "committed"]], hide_index=True, use_container_width=True, num_rows="dynamic",
@@ -316,39 +350,6 @@ elif page == "Budget & payments":
             else:
                 save_current_wedding(replace(data, categories=categories, committed=None))
                 st.rerun()
-    st.subheader("Wedding expenses")
-    st.caption("Enter a budget, actual cost and amount paid for each expense. Calculated columns refresh when you save.")
-    display_expenses = expenses.assign(difference=expenses.budget - expenses.actual,
-                                       remaining=expenses.actual - expenses.paid)
-    display_expenses = display_expenses[["description", "category", "budget", "actual", "difference", "paid", "remaining", "due_by", "notes"]]
-    edited = st.data_editor(display_expenses, hide_index=True, use_container_width=True, num_rows="dynamic",
-        column_config={
-            "description": st.column_config.TextColumn("Expense", required=True),
-            "category": st.column_config.TextColumn("Category", required=True),
-            "budget": st.column_config.NumberColumn("Budget ($)", min_value=0.0, required=True, format="$%.2f"),
-            "actual": st.column_config.NumberColumn("Actual ($)", min_value=0.0, required=True, format="$%.2f"),
-            "difference": st.column_config.NumberColumn("Difference ($)", disabled=True, format="$%.2f"),
-            "paid": st.column_config.NumberColumn("Paid ($)", min_value=0.0, required=True, format="$%.2f"),
-            "remaining": st.column_config.NumberColumn("Remaining ($)", disabled=True, format="$%.2f"),
-            "due_by": st.column_config.TextColumn("Due by (YYYY-MM-DD)"),
-            "notes": st.column_config.TextColumn("Notes"),
-        }, key=f"expenses_{st.session_state.active_profile}")
-    if st.button("Save expenses", type="primary"):
-        required = ["description", "category", "budget", "actual", "paid"]
-        dates = edited.due_by.fillna("").astype(str).str.strip()
-        invalid_dates = dates.ne("") & pd.to_datetime(dates, format="%Y-%m-%d", errors="coerce").isna()
-        if edited[required].isna().any().any() or any(edited[col].astype(str).str.strip().eq("").any() for col in ["description", "category"]) or invalid_dates.any():
-            st.error("Fill in the description, category and amounts, and use YYYY-MM-DD for any due dates.")
-        else:
-            edited = edited.drop(columns=["difference", "remaining"]).copy()
-            edited["due_by"] = dates
-            edited["notes"] = edited.notes.fillna("")
-            save_current_wedding(replace(data, expenses=edited))
-            st.rerun()
-    st.subheader("Vendor contact details")
-    st.caption("Contacts are taken from your saved vendor list. Edit them on the Vendors page.")
-    st.dataframe(data.vendors[["vendor", "category", "contact"]], hide_index=True, use_container_width=True,
-                 column_config={"vendor": "Vendor", "category": "Category", "contact": "Contact"})
     st.subheader("Payments")
     st.caption("Update amounts paid and the next payment date here. Remaining balance is the total committed minus paid; it is not necessarily the amount due on that date.")
     payments_edit = st.data_editor(
