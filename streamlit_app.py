@@ -31,7 +31,39 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 st.markdown(
-    """<style>@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Playfair+Display:wght@500;600&family=Manrope:wght@400;500;600;700&display=swap');.stApp{background:#ffffff;color:#111111;font-family:Manrope,sans-serif}.block-container{max-width:1280px;padding-top:2rem}.stSidebar{background:#111111!important}.stSidebar *{color:#ffffff!important}.stSidebar input{color:#111111!important}h1,h2,h3{font-family:'Playfair Display',serif!important;letter-spacing:-.03em}.eyebrow{font:10px 'DM Mono';letter-spacing:.13em;color:#a7832d}.hero{background:#111111;color:#ffffff;padding:3.5rem;min-height:300px;background-image:radial-gradient(circle at 88% 15%,#c9a54b 0,transparent 25%),radial-gradient(circle at 70% 110%,#c9a54b55 0,transparent 30%)}.hero h1{font-size:4.5rem;line-height:.95;margin:.5rem 0 1.2rem}.hero p{max-width:650px;color:#e5d6a9;line-height:1.65}.pill{display:inline-block;border:1px solid #e5d6a955;padding:6px 9px;margin:14px 7px 0 0;font:9px 'DM Mono';color:#f4e8c5}.card{background:#fff;border:1px solid #e8ddc0;padding:1.25rem;min-height:126px}.card span{font:9px 'DM Mono';letter-spacing:.09em;color:#806b32}.card b{display:block;font-family:'Playfair Display';font-size:2rem;margin-top:.5rem}.section{border-top:1px solid #e8ddc0;margin:2.5rem 0 1.5rem}.assistant{background:#f8f4e8;border:1px solid #e8ddc0;padding:1.3rem}.assistant p{line-height:1.65}.stButton>button{background:#a7832d;color:#fff;border:0;border-radius:0;font-weight:700}.stButton>button:hover{background:#111111;color:#fff}</style>""",
+    """<style>
+@import url('https://fonts.googleapis.com/css2?family=Allura&family=Cormorant+Garamond:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&display=swap');
+:root {--ink:#1b1918;--gold:#947532;--gold-light:#dec993;--ivory:#faf9f5;--line:#e7dfcf;}
+.stApp {background:var(--ivory);color:var(--ink);font-family:Manrope,sans-serif;}
+.block-container {max-width:1350px;padding-top:2.25rem;padding-bottom:4rem;}
+h1,h2,h3 {font-family:'Cormorant Garamond',Georgia,serif!important;font-weight:600!important;letter-spacing:-.015em;color:var(--ink);}
+h1 {font-size:3rem!important;} h2 {font-size:2.25rem!important;} h3 {font-size:1.7rem!important;}
+[data-testid="stSidebar"] {background:#171615!important;border-right:1px solid #b69a5b;}
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p,
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"],
+[data-testid="stSidebar"] label,
+[data-testid="stSidebar"] h1 {color:#f6f1e6!important;}
+[data-testid="stSidebar"] h1 {font-family:'Cormorant Garamond',Georgia,serif!important;font-size:2.4rem!important;}
+[data-testid="stSidebar"] input {color:#1b1918!important;}
+[data-testid="stSidebar"] hr {border-color:#8a754a!important;opacity:.55;}
+.eyebrow {font:600 .7rem Manrope,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#806420;}
+.hero {position:relative;overflow:hidden;text-align:center;background:#191817;color:#f7f1e4;padding:3.8rem 3rem 3.2rem;min-height:340px;border:1px solid #a58a4d;outline:1px solid #67532e;outline-offset:-13px;background-image:radial-gradient(ellipse at top right,#8b6f3438,transparent 46%),radial-gradient(ellipse at bottom left,#8b6f3426,transparent 50%);}
+.hero:before {content:'✦';display:block;color:#d9c084;font-size:1.45rem;margin-bottom:.5rem;}
+.hero .eyebrow {color:#d5bc7f;font-size:.72rem;letter-spacing:.25em;}
+.hero h1 {font-family:'Cormorant Garamond',Georgia,serif!important;color:#fbf7ec!important;font-size:4.4rem!important;line-height:.95;letter-spacing:.01em;margin:.7rem auto 1.25rem;}
+.hero h1 em {font-family:'Allura',cursive;font-weight:400;color:#d8bd7d;font-size:1.08em;}
+.hero p {max-width:690px;margin-left:auto;margin-right:auto;color:#e9dfc7;line-height:1.7;font-size:.92rem;}
+.pill {display:inline-block;border-top:1px solid #8f784b;border-bottom:1px solid #8f784b;padding:8px 10px;margin:1.1rem .25rem 0;font:600 .65rem Manrope,sans-serif;letter-spacing:.11em;color:#f3ead8;}
+.card {background:#fff;border:1px solid var(--line);border-top:2px solid #b79a59;padding:1.2rem 1rem;min-height:128px;text-align:center;}
+.card span {font:600 .65rem Manrope,sans-serif;letter-spacing:.12em;color:#806d43;}
+.card b {display:block;font-family:'Cormorant Garamond',Georgia,serif;color:#24201b;font-size:2.1rem;margin-top:.45rem;}
+.section {border-top:1px solid var(--line);margin:2.5rem 0 1.5rem;}
+.assistant {background:#f4f1e8;border:1px solid #ddcfb1;padding:1.3rem;}.assistant p{line-height:1.7;}
+.stButton>button {background:#1c1a18;color:#f9f4e8;border:1px solid #9d834c;border-radius:2px;font-weight:600;}
+.stButton>button:hover {background:#967936;color:#fff;border-color:#967936;}
+[data-testid="stMetric"] {background:#fff;border:1px solid var(--line);padding:.9rem;}
+@media(max-width:700px){.hero{padding:2.6rem 1.5rem}.hero h1{font-size:3.15rem!important}.block-container{padding-top:1.25rem}.card{min-height:100px}}
+</style>""",
     unsafe_allow_html=True,
 )
 
@@ -171,7 +203,7 @@ with st.sidebar:
 
 if page == "Overview":
     st.markdown(
-        '<div class="hero"><p class="eyebrow">{}</p><h1>Plan the day.<br>Keep the calm.</h1><p>WeddingOps brings {} — your budget, vendors, guests, contracts, payment dates, and planning decisions — into one place.</p><span class="pill">{}</span><span class="pill">{:%B %d, %Y}</span><span class="pill">{} EXPECTED GUESTS</span></div>'.format(
+        '<div class="hero"><p class="eyebrow">{}</p><h1>Plan the day.<br><em>Keep the calm.</em></h1><p>WeddingOps brings {} — your budget, vendors, guests, contracts, payment dates, and planning decisions — into one place.</p><span class="pill">{}</span><span class="pill">{:%B %d, %Y}</span><span class="pill">{} EXPECTED GUESTS</span></div>'.format(
             data.couple_name.upper(),
             data.venue,
             data.venue,
